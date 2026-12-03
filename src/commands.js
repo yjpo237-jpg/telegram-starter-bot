@@ -1,24 +1,44 @@
-// Your bot's behaviour. Add commands here; grammY's docs (grammy.dev) cover
-// keyboards, sessions, files, inline queries and everything else.
-
 import { InlineKeyboard } from "grammy"
 
 export function registerCommands(bot) {
+  // Only allow your Telegram account
+  bot.use((ctx, next) => {
+    if (ctx.from?.id !== 6895474636) return
+    return next()
+  })
+
   bot.command("start", (ctx) =>
-    ctx.reply(`Hi ${ctx.from?.first_name ?? "there"}. I am alive and hosted on FadeHost. Send /help to see what I can do.`, {
-      reply_markup: new InlineKeyboard().text("Ping me", "ping"),
-    }),
+    ctx.reply("Hello! Your TeraBox bot is online. Send me a TeraBox link.")
   )
 
   bot.command("help", (ctx) =>
-    ctx.reply(["Commands:", "/start  say hello", "/help   this list", "/ping   check I am awake", "/id     show chat and user ids", "", "Send me any text and I echo it back."].join("\n")),
+    ctx.reply(
+      "Send me a TeraBox link. I will detect it and provide an open button."
+    )
   )
 
   bot.command("ping", (ctx) => ctx.reply("pong"))
 
-  bot.command("id", (ctx) => ctx.reply(`Chat id: ${ctx.chat.id}\nYour id: ${ctx.from?.id ?? "unknown"}`))
+  bot.command("id", (ctx) =>
+    ctx.reply(`Chat ID: ${ctx.chat.id}\nYour ID: ${ctx.from?.id}`)
+  )
 
-  bot.callbackQuery("ping", (ctx) => ctx.answerCallbackQuery({ text: "pong" }))
+  bot.on("message:text", async (ctx) => {
+    const match = ctx.message.text.match(
+      /https?:\/\/[^\s]*terabox[^\s]*/i
+    )
 
-  bot.on("message:text", (ctx) => ctx.reply(ctx.message.text))
+    if (!match) {
+      return ctx.reply("Please send a valid TeraBox link.")
+    }
+
+    const keyboard = new InlineKeyboard().url(
+      "Open TeraBox Link",
+      match[0]
+    )
+
+    await ctx.reply("TeraBox link detected!", {
+      reply_markup: keyboard,
+    })
+  })
 }
