@@ -1,24 +1,42 @@
-// Your bot's behaviour. Add commands here; grammY's docs (grammy.dev) cover
-// keyboards, sessions, files, inline queries and everything else.
-
 import { InlineKeyboard } from "grammy"
 
+const OWNER_ID = 6895474636
+
 export function registerCommands(bot) {
+  // Only allow your Telegram account
+  bot.use(async (ctx, next) => {
+    if (ctx.from?.id !== OWNER_ID) return
+    await next()
+  })
+
   bot.command("start", (ctx) =>
-    ctx.reply(`Hi ${ctx.from?.first_name ?? "there"}. I am alive and hosted on FadeHost. Send /help to see what I can do.`, {
-      reply_markup: new InlineKeyboard().text("Ping me", "ping"),
-    }),
+    ctx.reply(
+      "Welcome! Send me a Dropbox or TeraBox video link. I support MP4 files only."
+    )
   )
 
   bot.command("help", (ctx) =>
-    ctx.reply(["Commands:", "/start  say hello", "/help   this list", "/ping   check I am awake", "/id     show chat and user ids", "", "Send me any text and I echo it back."].join("\n")),
+    ctx.reply(
+      "Send a Dropbox or TeraBox sharing link.\nI will try to retrieve the MP4 video."
+    )
   )
 
-  bot.command("ping", (ctx) => ctx.reply("pong"))
+  bot.command("id", (ctx) =>
+    ctx.reply(`Your Telegram ID: ${ctx.from?.id}`)
+  )
 
-  bot.command("id", (ctx) => ctx.reply(`Chat id: ${ctx.chat.id}\nYour id: ${ctx.from?.id ?? "unknown"}`))
+  bot.on("message:text", async (ctx) => {
+    const text = ctx.message.text
 
-  bot.callbackQuery("ping", (ctx) => ctx.answerCallbackQuery({ text: "pong" }))
+    const isDropbox = /dropbox\.com/i.test(text)
+    const isTeraBox = /terabox\.(com|app|link)/i.test(text)
 
-  bot.on("message:text", (ctx) => ctx.reply(ctx.message.text))
+    if (!isDropbox && !isTeraBox) {
+      return ctx.reply("Please send a valid Dropbox or TeraBox link.")
+    }
+
+    await ctx.reply(
+      "Link received. MP4 downloading is not configured yet. A compatible download service is needed before I can send the actual video."
+    )
+  })
 }
