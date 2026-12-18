@@ -1,24 +1,49 @@
-// Your bot's behaviour. Add commands here; grammY's docs (grammy.dev) cover
-// keyboards, sessions, files, inline queries and everything else.
-
-import { InlineKeyboard } from "grammy"
+const OWNER_ID = 6895474636
 
 export function registerCommands(bot) {
+  // Only your Telegram account can use this bot
+  bot.use(async (ctx, next) => {
+    if (ctx.from?.id !== OWNER_ID) return
+    await next()
+  })
+
   bot.command("start", (ctx) =>
-    ctx.reply(`Hi ${ctx.from?.first_name ?? "there"}. I am alive and hosted on FadeHost. Send /help to see what I can do.`, {
-      reply_markup: new InlineKeyboard().text("Ping me", "ping"),
-    }),
+    ctx.reply(
+      "Welcome! Send me a Dropbox or TeraBox video link. I support MP4 videos only."
+    )
   )
 
   bot.command("help", (ctx) =>
-    ctx.reply(["Commands:", "/start  say hello", "/help   this list", "/ping   check I am awake", "/id     show chat and user ids", "", "Send me any text and I echo it back."].join("\n")),
+    ctx.reply(
+      "Send a shared Dropbox or TeraBox link.\n\n" +
+      "Supported services: Dropbox, TeraBox\n" +
+      "Supported format: MP4 only"
+    )
   )
 
-  bot.command("ping", (ctx) => ctx.reply("pong"))
+  bot.command("id", (ctx) =>
+    ctx.reply(`Your Telegram ID: ${ctx.from.id}`)
+  )
 
-  bot.command("id", (ctx) => ctx.reply(`Chat id: ${ctx.chat.id}\nYour id: ${ctx.from?.id ?? "unknown"}`))
+  bot.on("message:text", async (ctx) => {
+    const message = ctx.message.text.trim()
 
-  bot.callbackQuery("ping", (ctx) => ctx.answerCallbackQuery({ text: "pong" }))
+    const isDropbox =
+      /https?:\/\/(?:www\.)?dropbox\.com\//i.test(message)
 
-  bot.on("message:text", (ctx) => ctx.reply(ctx.message.text))
+    const isTeraBox =
+      /https?:\/\/(?:www\.)?terabox\.(?:com|app|link)\//i.test(message)
+
+    if (!isDropbox && !isTeraBox) {
+      return ctx.reply("Please send a valid Dropbox or TeraBox sharing link.")
+    }
+
+    const service = isDropbox ? "Dropbox" : "TeraBox"
+
+    await ctx.reply(
+      `${service} link received!\n\n` +
+      "MP4 download service is not connected yet. " +
+      "I need a compatible downloader before I can send the actual video here."
+    )
+  })
 }
